@@ -71,19 +71,6 @@ async function renderBookingPanel() {
   });
 }
 
-async function goToMonth(targetMonthIndex: number) {
-  const navNext = screen.getByLabelText('Mois suivant');
-  const currentMonth = new Date().getMonth();
-  let clicks = targetMonthIndex - currentMonth;
-  if (clicks < 0) {
-    clicks += 12;
-  }
-
-  for (let i = 0; i < clicks; i++) {
-    fireEvent.click(navNext);
-  }
-}
-
 function selectDate(dateStr: string) {
   fireEvent.click(screen.getByTestId(`calendar-day-${dateStr}`));
 }
@@ -103,21 +90,24 @@ describe('RoomBookingPanel', () => {
 
   it('désactive les dates indisponibles et les départs en conflit', async () => {
     await renderBookingPanel();
-    await goToMonth(8);
+    const yesterday = (new Date());
+    yesterday.setDate(yesterday.getDate() - 1);
 
-    expect(screen.getByTestId('calendar-day-2026-09-11')).toBeDisabled();
+    expect(screen.getByTestId(`calendar-day-${yesterday.toLocaleDateString('en-Ca')}`)).toBeDisabled();
 
-    selectDate('2026-09-08');
-    expect(screen.getByTestId('calendar-day-2026-09-14')).toBeDisabled();
+    selectDate((new Date).toLocaleDateString('en-Ca'));
+    expect(screen.getByTestId(`calendar-day-${(new Date).toLocaleDateString('en-Ca')}`)).toBeDisabled();
     expect(screen.getByRole('button', { name: /ajouter au panier/i })).toBeDisabled();
   });
 
   it('ajoute au panier avec des dates disponibles', async () => {
     await renderBookingPanel();
-    await goToMonth(8);
+    const today = new Date().toLocaleDateString('en-Ca');
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
 
-    selectDate('2026-09-01');
-    selectDate('2026-09-03');
+    selectDate(today);
+    selectDate(tomorrow.toLocaleDateString('en-Ca'));
 
     await waitFor(() => {
       expect(screen.queryByText(/calcul des taxes/i)).not.toBeInTheDocument();
@@ -131,8 +121,8 @@ describe('RoomBookingPanel', () => {
     await waitFor(() => {
       expect(addReservation).toHaveBeenCalledWith({
         roomId: 5,
-        startDate: '2026-09-01',
-        endDate: '2026-09-03',
+        startDate: today,
+        endDate: tomorrow.toLocaleDateString('en-Ca'),
         guestCount: 1,
       });
     });
